@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreatorMate</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#fff;font-family:Arial,sans-serif}
+header{padding:25px 20px;background:#19243a}
+header h1{margin:0;color:#72a7ff}
+header p{color:#b5c2d8}
+nav{display:flex;gap:8px;padding:12px;overflow:auto;background:#19243a}
+nav button{padding:12px;border:0;border-radius:9px;background:#29364e;color:white;white-space:nowrap}
+nav button.active{background:#3478ef}
+main{padding:18px;max-width:700px;margin:auto}
+.card{background:#1b2639;padding:18px;border-radius:14px;margin-bottom:16px}
+h2{font-size:19px}
+input,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #45536a;background:#101827;color:white;margin:8px 0}
+.action{background:#3478ef;color:white;border:0;padding:12px 17px;border-radius:9px;margin-top:8px}
+.item{background:#26344b;padding:13px;border-radius:10px;margin:10px 0}
+.small{font-size:12px;color:#aab7cc}
+</style>
+</head>
+<body>
+<header>
+<h1>CreatorMate 🚀</h1>
+<p>Your Facebook Creator Assistant</p>
+</header>
+
+<nav>
+<button class="active" onclick="show('comments',this)">Custom Comments</button>
+<button onclick="show('history',this)">Activity History</button>
+<button onclick="show('reminders',this)">Engagement Reminders</button>
+</nav>
+
+<main>
+<section id="comments">
+<div class="card">
+<h2>📝 Custom Comments</h2>
+<input id="title" placeholder="Comment title">
+<textarea id="comment" rows="3" placeholder="Write your comment..."></textarea>
+<button class="action" onclick="addComment()">Save Comment</button>
+</div>
+<div class="card">
+<h2>Saved Comments</h2>
+<div id="commentList"></div>
+</div>
+</section>
+
+<section id="history" hidden>
+<div class="card">
+<h2>📊 Activity History</h2>
+<div id="historyList">No activity yet.</div>
+</div>
+</section>
+
+<section id="reminders" hidden>
+<div class="card">
+<h2>🔔 Engagement Reminders</h2>
+<input id="reminderText" placeholder="Reminder title">
+<input id="reminderTime" type="datetime-local">
+<button class="action" onclick="addReminder()">Add Reminder</button>
+</div>
+<div class="card">
+<h2>Your Reminders</h2>
+<div id="reminderList"></div>
+</div>
+</section>
+</main>
+
+<script>
+let comments=JSON.parse(localStorage.getItem('cm_comments')||'[]');
+let history=JSON.parse(localStorage.getItem('cm_history')||'[]');
+let reminders=JSON.parse(localStorage.getItem('cm_reminders')||'[]');
+
+function save(){
+localStorage.setItem('cm_comments',JSON.stringify(comments));
+localStorage.setItem('cm_history',JSON.stringify(history));
+localStorage.setItem('cm_reminders',JSON.stringify(reminders));
+}
+
+function show(id,btn){
+document.querySelectorAll('main section').forEach(s=>s.hidden=true);
+document.getElementById(id).hidden=false;
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+
+function log(text){
+history.unshift(new Date().toLocaleString()+' — '+text);
+save();renderHistory();
+}
+
+function addComment(){
+let title=document.getElementById('title').value.trim();
+let comment=document.getElementById('comment').value.trim();
+if(!comment)return alert('Please write a comment.');
+comments.push({title:title||'My Comment',comment});
+document.getElementById('title').value='';
+document.getElementById('comment').value='';
+save();renderComments();log('Comment saved');
+}
+
+function copyComment(i){
+navigator.clipboard.writeText(comments[i].comment)
+.then(()=>log('Comment copied: '+comments[i].title))
+.catch(()=>alert('Copy failed. Please try again.'));
+}
+
+function deleteComment(i){
+if(confirm('Delete this comment?')){
+comments.splice(i,1);save();renderComments();log('Comment deleted');
+}
+}
+
+function renderComments(){
+document.getElementById('commentList').innerHTML=
+comments.map((c,i)=>`
+<div class="item">
+<strong>${escapeHTML(c.title)}</strong>
+<p>${escapeHTML(c.comment)}</p>
+<button class="action" onclick="copyComment(${i})">Copy</button>
+<button class="action" onclick="deleteComment(${i})">Delete</button>
+</div>`).join('')||'No saved comments yet.';
+}
+
+function renderHistory(){
+document.getElementById('historyList').innerHTML=
+history.map(h=>`<div class="item">${escapeHTML(h)}</div>`).join('')||'No activity yet.';
+}
+
+function addReminder(){
+let text=document.getElementById('reminderText').value.trim();
+let time=document.getElementById('reminderTime').value;
+if(!text||!time)return alert('Enter reminder and date/time.');
+reminders.push({text,time});
+save();renderReminders();
+document.getElementById('reminderText').value='';
+log('Reminder added: '+text);
+}
+
+function renderReminders(){
+document.getElementById('reminderList').innerHTML=
+reminders.map((r,i)=>`
+<div class="item">
+<strong>${escapeHTML(r.text)}</strong>
+<p class="small">${new Date(r.time).toLocaleString()}</p>
+<button class="action" onclick="deleteReminder(${i})">Delete</button>
+</div>`).join('')||'No reminders yet.';
+}
+
+function deleteReminder(i){
+reminders.splice(i,1);save();renderReminders();log('Reminder deleted');
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+renderComments();
+renderHistory();
+renderReminders();
+</script>
+</body>
+</html>
